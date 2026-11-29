@@ -4,6 +4,7 @@ import type { GraphicsObject } from "graphics-debug"
 import type { Point, Bounds } from "@tscircuit/math-utils"
 import { visualizeCurvyTraceProblem } from "./visualization-utils"
 import { getObstacleOuterSegments } from "./geometry/getObstacleOuterSegments"
+import { getSolidObstacleInteriorCost } from "./geometry/getSolidObstacleInteriorCost"
 
 interface TraceWithControlPoints {
   waypointPair: WaypointPair
@@ -627,6 +628,22 @@ export class CurvyTraceSolver extends BaseSolver {
           }
         }
       }
+
+      for (const obs of this.problem.obstacles) {
+        if (
+          trace.networkId &&
+          obs.networkId &&
+          trace.networkId === obs.networkId
+        )
+          continue
+        cost += getSolidObstacleInteriorCost({
+          sampledPoints: pi,
+          numSegments: OPT_SAMPLES,
+          traceBounds: bi,
+          obstacle: obs,
+          preferredSpacing: preferredObstacleToTraceSpacing,
+        })
+      }
     }
 
     return cost
@@ -727,6 +744,18 @@ export class CurvyTraceSolver extends BaseSolver {
           if (distSq < 1e-18) cost += 20 * obstacleSpacingSq
         }
       }
+    }
+
+    for (const obs of this.problem.obstacles) {
+      if (trace.networkId && obs.networkId && trace.networkId === obs.networkId)
+        continue
+      cost += getSolidObstacleInteriorCost({
+        sampledPoints: pi,
+        numSegments: OPT_SAMPLES,
+        traceBounds: bi,
+        obstacle: obs,
+        preferredSpacing: preferredObstacleToTraceSpacing,
+      })
     }
 
     return cost
