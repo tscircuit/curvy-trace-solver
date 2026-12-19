@@ -9,7 +9,7 @@ export const sampleTraceIntoSegments = (
   numSegments: number,
   networkId?: string,
 ): { segment: [Point, Point]; networkId?: string }[] => {
-  if (points.length < 2) return []
+  if (points.length < 2 || numSegments <= 0) return []
 
   // Compute total length of the trace
   let totalLength = 0
@@ -27,13 +27,18 @@ export const sampleTraceIntoSegments = (
   let currentLength = 0
   let pointIndex = 0
 
-  for (let i = 1; i <= numSegments; i++) {
+  for (let i = 1; i < numSegments; i++) {
     const targetLength = i * segmentLength
 
     while (pointIndex < points.length - 1) {
       const dx = points[pointIndex + 1].x - points[pointIndex].x
       const dy = points[pointIndex + 1].y - points[pointIndex].y
       const segLen = Math.sqrt(dx * dx + dy * dy)
+
+      if (segLen === 0) {
+        pointIndex++
+        continue
+      }
 
       if (currentLength + segLen >= targetLength) {
         const t = (targetLength - currentLength) / segLen
@@ -48,6 +53,7 @@ export const sampleTraceIntoSegments = (
       pointIndex++
     }
   }
+  sampledPoints.push(points[points.length - 1])
 
   // Convert sampled points to segments
   const segments: { segment: [Point, Point]; networkId?: string }[] = []
